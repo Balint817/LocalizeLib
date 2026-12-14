@@ -1,281 +1,186 @@
-﻿using System.Text;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 
 namespace LocalizeLib
 {
     /// <summary>
-    /// Class used to store localized strings
+    /// One text in every language the game ships with. Languages that were not filled in fall back to English.
+    /// <code>
+    /// var greeting = new LocalString { English = "Hello", Japanese = "こんにちは" };
+    /// string text = greeting.Current();
+    /// </code>
+    /// A plain string converts to a LocalString that reads the same in every language.
     /// </summary>
     public class LocalString
     {
-        static LocalString EmptyString { get; } = new();
-        public static IEnumerable<string?[]> GetContents(params LocalString[] objects)
+        private static readonly LocalString EmptyString = new LocalString();
+
+        private string chineseSimplified;
+        private string chineseTraditional;
+        private string korean;
+        private string japanese;
+
+        public LocalString() { }
+
+        /// <summary>Same text in every language.</summary>
+        public LocalString(string setAll)
         {
-            string?[] values = new string?[objects.Length + 1];
-            for (int i = 0; i < Utils.LanguageCount; i++)
-            {
-                values[0] = GetLanguage(i);
-                for (int j = 0; j < objects.Length; j++)
-                {
-                    var current = objects[j];
-                    values[j + 1] = current[i];
-                }
-                yield return values.ToArray();
-            }
-        }
-        public IEnumerable<string?[]> GetContents()
-        {
-            for (int i = 0; i < Utils.LanguageCount; i++)
-            {
-                yield return new string?[] { GetLanguage(0), this[i] };
-            }
+            English = setAll;
         }
 
-        public static string GetLanguage(int i)
+        /// <summary>The default. Used for every language that has no text of its own.</summary>
+        public string English { get; set; }
+
+        public string ChineseSimplified
         {
-            return Utils.AsString.All().ElementAt(i);
+            get => chineseSimplified ?? English;
+            set => chineseSimplified = value;
         }
 
-        public string? Current()
+        public string ChineseTraditional
         {
-            return this[Utils.GetLangString()];
+            get => chineseTraditional ?? English;
+            set => chineseTraditional = value;
         }
 
-        public override string? ToString()
+        public string Korean
         {
-            return this.Current();
+            get => korean ?? English;
+            set => korean = value;
         }
-        public string? this[int i]
+
+        public string Japanese
+        {
+            get => japanese ?? English;
+            set => japanese = value;
+        }
+
+        /// <summary>The text for the language the game is set to right now.</summary>
+        public string Current() => this[Utils.GetLangString()];
+
+        public override string ToString() => Current();
+
+        /// <summary>By language number, in the order English, Japanese, Korean, Chinese (simplified), Chinese (traditional).</summary>
+        public string this[int i]
         {
             get
             {
-                return i switch
+                switch (i)
                 {
-                    0 => English,
-                    1 => Japanese,
-                    2 => Korean,
-                    3 => ChineseSimplified,
-                    4 => ChineseTraditional,
-                    _ => throw new IndexOutOfRangeException(),
-                };
+                    case 0: return English;
+                    case 1: return Japanese;
+                    case 2: return Korean;
+                    case 3: return ChineseSimplified;
+                    case 4: return ChineseTraditional;
+                    default: throw new IndexOutOfRangeException();
+                }
             }
             private set
             {
-                _ = i switch
+                switch (i)
                 {
-                    0 => English = value,
-                    1 => Japanese = value,
-                    2 => Korean = value,
-                    3 => ChineseSimplified = value,
-                    4 => ChineseTraditional = value,
-                    _ => throw new IndexOutOfRangeException(),
-                };
-            }
-        }
-        public string? this[string lang]
-        {
-            get
-            {
-                return lang switch
-                {
-                    Utils.AsString.English => English,
-                    Utils.AsString.Japanese => Japanese,
-                    Utils.AsString.Korean => Korean,
-                    Utils.AsString.ChineseSimplified => ChineseSimplified,
-                    Utils.AsString.ChineseTraditional => ChineseTraditional,
-                    _ => throw new IndexOutOfRangeException(),
-                };
+                    case 0: English = value; break;
+                    case 1: Japanese = value; break;
+                    case 2: Korean = value; break;
+                    case 3: ChineseSimplified = value; break;
+                    case 4: ChineseTraditional = value; break;
+                    default: throw new IndexOutOfRangeException();
+                }
             }
         }
 
-        private string? _chineseS;
-        private string? _chineseT;
-        private string? _korean;
-        private string? _japanese;
+        public string this[Language language] => this[(int)language];
 
-        /// <summary>
-        /// Localized string.
-        /// The default if selected language is not set.
-        /// </summary>
-        public string? English { get; set; }
+        /// <summary>By the game's language id (English, Japanese, Korean, ChineseS, ChineseT). Unknown ids give English.</summary>
+        public string this[string lang] => this[(int)Utils.FromName(lang)];
 
-        /// <summary>
-        /// Localized string.
-        /// Returns English if null.
-        /// </summary>
-        public string? ChineseSimplified
-        {
-            get
-            {
-                return _chineseS ?? English;
-            }
-            set
-            {
-                _chineseS = value;
-            }
-        }
+        /// <summary>The game's language id for a language number.</summary>
+        public static string GetLanguage(int i) => Utils.AsString.All()[i];
 
-        /// <summary>
-        /// Localized string.
-        /// Returns English if null.
-        /// </summary>
-        public string? ChineseTraditional
-        {
-            get
-            {
-                return _chineseT ?? English;
-            }
-            set
-            {
-                _chineseT = value;
-            }
-        }
-
-        /// <summary>
-        /// Localized string.
-        /// Returns English if null.
-        /// </summary>
-        public string? Korean
-        {
-            get
-            {
-                return _korean ?? English;
-            }
-            set
-            {
-                _korean = value;
-            }
-        }
-
-        /// <summary>
-        /// Localized string.
-        /// Returns English if null.
-        /// </summary>
-        public string? Japanese
-        {
-            get
-            {
-                return _japanese ?? English;
-            }
-            set
-            {
-                _japanese = value;
-            }
-        }
-        public LocalString()
-        {
-
-        }
-        /// <summary>
-        /// Single value constructor, sets all to passed value
-        /// </summary>
-        public LocalString(string setAll)
+        /// <summary>One row per language: the language id, then the text of each given string in that language.</summary>
+        public static IEnumerable<string[]> GetContents(params LocalString[] objects)
         {
             for (int i = 0; i < Utils.LanguageCount; i++)
             {
-                this[i] = setAll;
+                var row = new string[objects.Length + 1];
+                row[0] = GetLanguage(i);
+                for (int j = 0; j < objects.Length; j++)
+                {
+                    row[j + 1] = objects[j]?[i];
+                }
+                yield return row;
             }
         }
 
-        /// <summary>
-        /// Creates a deep copy of the object
-        /// </summary>
+        public IEnumerable<string[]> GetContents()
+        {
+            for (int i = 0; i < Utils.LanguageCount; i++)
+            {
+                yield return new[] { GetLanguage(i), this[i] };
+            }
+        }
+
+        /// <summary>Copy that no longer shares anything with this one.</summary>
         public LocalString Copy()
         {
-            var result = new LocalString();
-            for (int i = 0; i < Utils.LanguageCount; i++)
-            {
-                result[i] = this[i];
-            }
+            var result = new LocalString { English = English };
+            result.chineseSimplified = chineseSimplified;
+            result.chineseTraditional = chineseTraditional;
+            result.korean = korean;
+            result.japanese = japanese;
             return result;
         }
+
         /// <summary>
-        /// Returns a deep copy of the object where all values are formatted with the given parameters
+        /// A copy where every language is run through string.Format. Arguments that are LocalStrings
+        /// are inserted in the language being formatted.
         /// </summary>
-        public LocalString FormatAll(params object?[] args)
+        public LocalString FormatAll(params object[] args)
         {
-            static object? Localizer(object? obj, int languageIdx)
-            {
-                if (obj is not LocalString s)
-                {
-                    return obj;
-                }
-                return s[languageIdx];
-            }
+            if (args == null || args.Length == 0) return Copy();
 
-            if (args == null || args.Length == 0)
-            {
-                return this.Copy();
-            }
             var result = new LocalString();
             for (int i = 0; i < Utils.LanguageCount; i++)
             {
-                var current = this[i];
-                if (current is not null)
-                {
-                    result[i] = string.Format(current, args.Select(x => Localizer(x,i)).ToArray());
-                }
+                string format = this[i];
+                if (format == null) continue;
+                int language = i;
+                var localArgs = args.Select(a => a is LocalString s ? s[language] : a).ToArray();
+                result[i] = string.Format(format, localArgs);
             }
             return result;
         }
 
+        public static implicit operator LocalString(string s) => s == null ? null : new LocalString(s);
 
-        public static explicit operator LocalString?(string s)
+        /// <summary>Joins the strings language by language with a separator between them.</summary>
+        public static LocalString Concat(LocalString separator, params LocalString[] strings)
         {
-            return s is null ? null : new LocalString(s);
-        }
-        /// <summary>
-        /// Combines the supplied <see cref="LocalString"/> instances into
-        /// a single instance using the given separator.
-        /// </summary>
-        public static LocalString Concat(LocalString? separator, params LocalString?[] strings)
-        {
-            if (strings is null || strings.Length == 0)
-            {
-                return new LocalString();
-            }
-            else if (strings.Length == 1)
-            {
-                return strings[0]?.Copy() ?? new LocalString();
-            }
-            separator ??= EmptyString;
-            var lastIdx = strings.Length-1;
-            var stringBuilders = new StringBuilder[Utils.LanguageCount];
-            for (int i = 0; i < Utils.LanguageCount; i++)
-            {
-                stringBuilders[i] = new StringBuilder();
-            }
-            for (int stringIdx = 0; stringIdx < lastIdx; stringIdx++)
-            {
-                var current = strings[stringIdx];
-                if (current is null)
-                {
-                    for (int languageIdx = 0; languageIdx < Utils.LanguageCount; languageIdx++)
-                    {
-                        stringBuilders[languageIdx].Append(separator[languageIdx]);
-                    }
-                    continue;
-                }
-                for (int languageIdx = 0; languageIdx < Utils.LanguageCount; languageIdx++)
-                {
-                    var builder = stringBuilders[languageIdx];
-                    builder.Append(current[languageIdx]);
-                    builder.Append(separator[languageIdx]);
-                }
-            }
+            if (strings == null || strings.Length == 0) return new LocalString();
+            separator = separator ?? EmptyString;
+
             var result = new LocalString();
-            for (int languageIdx = 0; languageIdx < Utils.LanguageCount; languageIdx++)
+            for (int language = 0; language < Utils.LanguageCount; language++)
             {
-                result[languageIdx] = stringBuilders[languageIdx].ToString();
+                var builder = new StringBuilder();
+                for (int i = 0; i < strings.Length; i++)
+                {
+                    if (i > 0) builder.Append(separator[language]);
+                    builder.Append(strings[i]?[language]);
+                }
+                result[language] = builder.ToString();
             }
             return result;
         }
-        public static LocalString Concat(LocalString? separator, IEnumerable<LocalString?> strings)
+
+        public static LocalString Concat(LocalString separator, IEnumerable<LocalString> strings)
         {
-#pragma warning disable CS8604 // Possible null reference argument.
             return Concat(separator, strings?.ToArray());
-#pragma warning restore CS8604 // Possible null reference argument.
         }
-        public static LocalString Concat(IEnumerable<LocalString?> strings)
+
+        public static LocalString Concat(IEnumerable<LocalString> strings)
         {
             return Concat(null, strings);
         }

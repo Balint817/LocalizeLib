@@ -16,7 +16,7 @@ namespace LocalizeLib.Properties
 
         public const string Author = "PBalint817";
 
-        public const string Version = "2.2.0";
+        public const string Version = "3.0.0";
 
         public const string DownloadLink = "";
 
